@@ -1,7 +1,9 @@
 """FastAPI application entry point for OpenWorld Agent."""
 from __future__ import annotations
-
-import os
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import logging
+logging.basicConfig(level=logging.INFO, format='%(levelname)s:%(name)s:%(message)s')
 
 from fastapi import FastAPI
 
@@ -39,3 +41,8 @@ async def shutdown_event() -> None:
 
 # 挂载 API router
 app.include_router(api_router)
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=False)

@@ -5,7 +5,7 @@ perception.py — 信息感知模块
 
 import os
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -190,3 +190,28 @@ def read_local_file(path: str) -> list[dict[str, Any]]:
                 "content": f"[ERROR] Failed to read file: {exc}",
             }
         ]
+
+
+def fetch_github_trending() -> list[dict[str, Any]]:
+    headers = {"Accept": "application/vnd.github.v3+json"}
+    results = []
+    try:
+        since = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%d")
+        url = f"https://api.github.com/search/repositories?q=created:>{since}&sort=stars&order=desc&per_page=10"
+        import httpx
+        with httpx.Client(timeout=15) as client:
+            resp = client.get(url, headers=headers)
+            data = resp.json()
+        for item in data.get("items", [])[:10]:
+            results.append({"timestamp": _now(), "source": "github_trending", "content": f"[GitHub] {item['full_name']} ({item['language'] or '?'}): {item.get('description','') or 'no desc'} ★{item['stargazers_count']}"})
+    except Exception as exc:
+        results.append({"timestamp": _now(), "source": "github_trending", "content": f"[ERROR] {exc}"})
+    return results
+
+def collect_all() -> list[dict[str, Any]]:
+    results = collect_rss()
+    try:
+        results.extend(fetch_github_trending())
+    except Exception as e:
+        results.append({"timestamp": _now(), "source": "github_trending", "content": f"[ERROR] {e}"})
+    return results
